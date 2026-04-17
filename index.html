@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Property Platform</title>
+
+  <style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: #0b0f1a;
+  color: white;
+}
+
+header {
+  padding: 20px;
+  text-align: center;
+  font-size: 24px;
+}
+
+.nav {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.nav button {
+  padding: 10px 20px;
+  border: none;
+  background: #1c2333;
+  color: white;
+  cursor: pointer;
+}
+
+.nav button.active {
+  background: #00c2ff;
+}
+
+.filters {
+  padding: 20px;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+input, select {
+  padding: 10px;
+}
+
+.listings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 20px;
+  padding: 20px;
+}
+
+.card {
+  background: #1c2333;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  position: relative;
+}
+
+.card img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+}
+
+.card-content {
+  padding: 15px;
+}
+
+.heart {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  cursor: pointer;
+  font-size: 20px;
+}
+
+.details {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #000000ee;
+  display: none;
+  overflow: auto;
+}
+
+.details-content {
+  max-width: 600px;
+  margin: 50px auto;
+  background: #1c2333;
+  padding: 20px;
+  border-radius: 10px;
+}
+
+.close {
+  cursor: pointer;
+  float: right;
+}
+
+.calc {
+  margin-top: 20px;
+}
+
+.calc input {
+  width: 100%;
+  margin: 5px 0;
+}
+</style>
+</head>
+
+<body>
+
+<header>🏠 Smart Property Platform</header>
+
+<div class="nav">
+  <button onclick="setType(event, 'buy')" class="active">Buy</button>
+  <button onclick="setType(event, 'rent')">Rent</button>
+  <button onclick="setType(event, 'short-stay')">Short Stay</button>
+</div>
+
+<div class="filters">
+  <input type="text" id="location" placeholder="Location">
+  <input type="number" id="minPrice" placeholder="Min Price">
+  <input type="number" id="maxPrice" placeholder="Max Price">
+
+  <select id="propertyType">
+    <option value="">All Types</option>
+    <option value="house">House</option>
+    <option value="apartment">Apartment</option>
+    <option value="townhouse">Townhouse</option>
+    <option value="farm">Farm</option>
+    <option value="bnb">B&B</option>
+  </select>
+
+  <button onclick="filterListings()">Search</button>
+</div>
+
+<div class="listings" id="listings"></div>
+
+<!-- DETAILS MODAL -->
+<div class="details" id="details">
+  <div class="details-content" id="detailsContent"></div>
+</div>
+
+<script>
+let currentType = "buy";
+
+let favorites = JSON.parse(localStorage.getItem("favorites")) || [];
+
+const listings = [
+  {
+    id: 1,
+    listingType: "buy",
+    propertyType: "house",
+    title: "Luxury House",
+    price: 1200000,
+    location: "Johannesburg",
+    lat: -26.2041,
+    lng: 28.0473,
+    bedrooms: 3,
+    images: [
+      "https://images.unsplash.com/photo-1568605114967-8130f3a36994",
+      "https://images.unsplash.com/photo-1570129477492-45c003edd2be"
+    ]
+  },
+  {
+    id: 2,
+    listingType: "rent",
+    propertyType: "apartment",
+    title: "Modern Apartment",
+    price: 8500,
+    location: "Sandton",
+    lat: -26.1076,
+    lng: 28.0567,
+    bedrooms: 2,
+    images: [
+      "https://images.unsplash.com/photo-1507089947368-19c1da9775ae",
+      "https://images.unsplash.com/photo-1493809842364-78817add7ffb"
+    ]
+  }
+];
+
+function setType(event, type) {
+  currentType = type;
+  document.querySelectorAll(".nav button").forEach(btn => btn.classList.remove("active"));
+  event.target.classList.add("active");
+  renderListings();
+}
+
+function toggleFavorite(id, e) {
+  e.stopPropagation();
+  if (favorites.includes(id)) {
+    favorites = favorites.filter(f => f !== id);
+  } else {
+    favorites.push(id);
+  }
+  localStorage.setItem("favorites", JSON.stringify(favorites));
+  renderListings();
+}
+
+function renderListings(data = listings) {
+  const container = document.getElementById("listings");
+  container.innerHTML = "";
+
+  data
+    .filter(l => l.listingType === currentType)
+    .forEach(l => {
+      const isFav = favorites.includes(l.id);
+      container.innerHTML += `
+        <div class="card" onclick="openDetails(${l.id})">
+          <div class="heart" onclick="toggleFavorite(${l.id}, event)">
+            ${isFav ? "❤️" : "🤍"}
+          </div>
+          <img src="${l.image}">
+          <div class="card-content">
+            <h3>${l.title}</h3>
+            <p>${l.location}</p>
+            <p>R${l.price}</p>
+          </div>
+        </div>
+      `;
+    });
+}
+
+function openDetails(id) {
+  const item = listings.find(l => l.id === id);
+
+  document.getElementById("details").style.display = "block";
+
+  document.getElementById("detailsContent").innerHTML = `
+    <span class="close" onclick="closeDetails()">❌</span>
+    <img src="${item.image}" style="width:100%; border-radius:10px;">
+    <h2>${item.title}</h2>
+    <p>${item.location}</p>
+    <p>R${item.price}</p>
+    <p>${item.bedrooms} Bedrooms</p>
+
+    <div class="calc">
+      <h3>Finance Calculator</h3>
+      <input type="number" id="deposit" placeholder="Deposit">
+      <input type="number" id="years" placeholder="Years (e.g 20)">
+      <button onclick="calculate(${item.price})">Calculate</button>
+      <p id="result"></p>
+    </div>
+  `;
+}
+
+function closeDetails() {
+  document.getElementById("details").style.display = "none";
+}
+
+function calculate(price) {
+  const deposit = parseFloat(document.getElementById("deposit").value) || 0;
+  const years = parseFloat(document.getElementById("years").value) || 20;
+
+  const loan = price - deposit;
+  const monthlyRate = 0.1 / 12;
+  const months = years * 12;
+
+  const payment = (loan * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -months));
+
+  document.getElementById("result").innerText =
+    "Estimated Monthly Payment: R" + payment.toFixed(2);
+}
+
+function filterListings() {
+  const location = document.getElementById("location").value.toLowerCase();
+  const min = parseInt(document.getElementById("minPrice").value) || 0;
+  const max = parseInt(document.getElementById("maxPrice").value) || Infinity;
+  const type = document.getElementById("propertyType").value;
+
+  const filtered = listings.filter(l => 
+    l.listingType === currentType &&
+    l.location.toLowerCase().includes(location) &&
+    l.price >= min &&
+    l.price <= max &&
+    (type === "" || l.propertyType === type)
+  );
+
+  renderListings(filtered);
+}
+
+renderListings();
+
+let sliders = {};
+
+function nextImage(id, e) {
+  e.stopPropagation();
+  sliders[id] = (sliders[id] || 0) + 1;
+  renderListings();
+}
+
+function prevImage(id, e) {
+  e.stopPropagation();
+  sliders[id] = (sliders[id] || 0) - 1;
+  renderListings();
+}
+
+
+</script>
+
+</body>
+</html>
